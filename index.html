@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Miliarder</title>
+<style>
+:root{--bg:#070b2a;--bg2:#101a5c;--gold:#f5c542;--ink:#f4f1ff;--line:#3b4bc4;--ok:#1f9d55;--bad:#d64545;--sel:#e08a1e;--dim:#8c93c9}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%);color:var(--ink);font-family:Georgia,"Times New Roman",serif;padding:16px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.wrap{grid-template-columns:1fr 200px}}
+h1{font-size:1.4rem;margin:0 0 4px;color:var(--gold);letter-spacing:.5px}
+.bar{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;color:var(--dim);margin-bottom:12px;flex-wrap:wrap}
+.bar b{color:var(--gold)}
+.life{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.life button{background:transparent;border:2px solid var(--gold);color:var(--gold);border-radius:999px;padding:8px 14px;font:inherit;font-size:.85rem;cursor:pointer}
+.life button:disabled{opacity:.3;text-decoration:line-through;cursor:default}
+.q{border:2px solid var(--line);background:#0b1245;border-radius:14px;padding:18px;font-size:1.15rem;line-height:1.4;margin-bottom:12px;min-height:90px}
+.opts{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:560px){.opts{grid-template-columns:1fr 1fr}}
+.opt{text-align:left;background:#0b1245;border:2px solid var(--line);color:var(--ink);border-radius:999px;padding:12px 18px;font:inherit;font-size:1rem;cursor:pointer;position:relative}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt b{color:var(--gold);margin-right:8px}
+.opt.sel{background:var(--sel);border-color:var(--sel);color:#1a1000}
+.opt.ok{background:var(--ok);border-color:var(--ok)}
+.opt.bad{background:var(--bad);border-color:var(--bad)}
+.opt.gone{visibility:hidden}
+.opt:focus-visible,.life button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.note{margin-top:12px;min-height:60px;font-size:.95rem;color:var(--ink)}
+.poll{display:flex;gap:10px;align-items:flex-end;height:80px}
+.poll div{flex:1;text-align:center;font-size:.8rem}
+.poll i{display:block;background:var(--gold);border-radius:4px 4px 0 0;margin-bottom:2px}
+.ladder{list-style:none;margin:0;padding:0;display:none;flex-direction:column-reverse;gap:3px;font-size:.85rem}
+@media(min-width:760px){.ladder{display:flex}}
+.ladder li{display:flex;justify-content:space-between;padding:4px 10px;border-radius:6px;color:var(--dim)}
+.ladder li.safe{color:var(--ink)}
+.ladder li.now{background:var(--gold);color:#1a1000;font-weight:bold}
+.ladder li.done{color:var(--ok)}
+.btn{background:var(--gold);color:#1a1000;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:1rem;cursor:pointer;margin-top:10px}
+.btn.alt{background:transparent;color:var(--gold);border:2px solid var(--gold);margin-left:8px}
+.end{text-align:center;padding:30px 10px}
+.end h2{font-size:1.8rem;color:var(--gold);margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main id="game"></main>
+  <ol class="ladder" id="ladder" aria-label="Tangga hadiah"></ol>
+</div>
+<script>
+var PRIZES=["Rp100.000","Rp200.000","Rp300.000","Rp500.000","Rp1.000.000","Rp2.000.000","Rp4.000.000","Rp8.000.000","Rp16.000.000","Rp32.000.000","Rp64.000.000","Rp125.000.000","Rp250.000.000","Rp500.000.000","Rp1.000.000.000"];
+var DATA=[
+["Berapa jumlah sila dalam Pancasila?",["3","4","5","7"],2],
+["Hewan purba terbesar yang hidup di Pulau Komodo adalah…",["Komodo","Badak","Orangutan","Tapir"],0],
+["Siapa proklamator yang membacakan teks proklamasi bersama Soekarno?",["Sutan Sjahrir","Mohammad Hatta","Ki Hajar Dewantara","Tan Malaka"],1],
+["Planet yang paling dekat dengan Matahari adalah…",["Venus","Mars","Merkurius","Bumi"],2],
+["Candi Borobudur terletak di kabupaten…",["Sleman","Klaten","Magelang","Boyolali"],2],
+["Warna bendera Indonesia adalah…",["Merah dan putih","Putih dan biru","Merah dan kuning","Hijau dan putih"],0],
+["Hari Kemerdekaan Indonesia diperingati setiap tanggal…",["10 November","17 Agustus","1 Juni","28 Oktober"],1],
+["Alat musik tradisional Jawa Barat yang terbuat dari bambu adalah…",["Sasando","Tifa","Angklung","Gong"],2],
+["Mata uang negara Indonesia adalah…",["Ringgit","Baht","Rupiah","Peso"],2],
+["Presiden pertama Republik Indonesia adalah…",["Soeharto","Soekarno","B.J. Habibie","Abdurrahman Wahid"],1],
+["Gunung tertinggi di Indonesia adalah…",["Kerinci","Puncak Jaya","Rinjani","Semeru"],1],
+["Lambang kimia untuk emas adalah…",["Ag","Au","Fe","Go"],1],
+["Sumpah Pemuda diikrarkan pada tahun…",["1908","1928","1945","1950"],1],
+["Sungai terpanjang di Indonesia adalah…",["Musi","Mahakam","Kapuas","Barito"],2],
+["Penemu bola lampu pijar yang praktis adalah…",["Nikola Tesla","Alexander Bell","Thomas Edison","Isaac Newton"],2],
+["Danau terbesar di Indonesia adalah…",["Danau Toba","Danau Singkarak","Danau Poso","Danau Sentani"],0],
+["Tari Saman berasal dari provinsi…",["Bali","Sumatera Barat","Aceh","Papua"],2],
+["Proses tumbuhan membuat makanan dengan bantuan cahaya matahari disebut…",["Respirasi","Fotosintesis","Transpirasi","Fermentasi"],1],
+["Rumus kimia air adalah…",["CO2","O2","NaCl","H2O"],3],
+["Olimpiade musim panas yang digelar di Tokyo (ditunda ke 2021) diselenggarakan oleh negara…",["Tiongkok","Brasil","Jepang","Inggris"],2],
+["Satuan gaya dalam Sistem Internasional (SI) adalah…",["Joule","Watt","Pascal","Newton"],3],
+["Selat yang memisahkan Pulau Sumatra dan Semenanjung Malaya adalah…",["Selat Sunda","Selat Malaka","Selat Makassar","Selat Lombok"],1],
+["Siapa penulis novel \"Bumi Manusia\"?",["Pramoedya Ananta Toer","Andrea Hirata","Chairil Anwar","Buya Hamka"],0],
+["Gas yang paling banyak terdapat di atmosfer Bumi adalah…",["Oksigen","Karbon dioksida","Nitrogen","Argon"],2],
+["Ibu kota negara Australia adalah…",["Sydney","Melbourne","Perth","Canberra"],3],
+["Perjanjian yang membagi Kerajaan Mataram menjadi Surakarta dan Yogyakarta adalah…",["Giyanti","Linggarjati","Renville","Roem-Royen"],0],
+["Unsur kimia dengan nomor atom 1 adalah…",["Helium","Hidrogen","Litium","Oksigen"],1],
+["Lukisan \"The Starry Night\" adalah karya…",["Picasso","Monet","Van Gogh","Da Vinci"],2],
+["Ibu kota negara Kanada adalah…",["Toronto","Vancouver","Ottawa","Montreal"],2],
+["Bilangan prima terkecil adalah…",["1","2","3","5"],1]
+];
+function sample(){var r=[];for(var t=0;t<3;t++)r=r.concat(shuffle(DATA.slice(t*10,t*10+10)).slice(0,5));return r}
+var L="ABCD",S,G=document.getElementById("game"),LD=document.getElementById("ladder");
+var AC=null,MUTE=false;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,t,d,type,v){var c=ac();if(!c||MUTE)return;var o=c.createOscillator(),g=c.createGain(),s=c.currentTime+t;o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.2,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+d+.05)}
+function sfx(n){
+  if(n==="lock"){[0,.4,.8].forEach(function(t){tone(90,t,.3,"sine",.4)})}
+  else if(n==="ok"){[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.35,"triangle",.25)})}
+  else if(n==="bad"){tone(220,0,.7,"sawtooth",.18);tone(165,.25,.8,"sawtooth",.18)}
+  else if(n==="life"){tone(880,0,.12,"sine",.2);tone(1175,.12,.2,"sine",.2)}
+  else if(n==="win"){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,i*.15,.4,"triangle",.28)})}
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function start(){
+  S={lv:0,locked:false,used:{},hide:[],note:"",qs:sample().map(function(d){
+    var o=d[1].map(function(t,i){return{t:t,c:i===d[2]}});shuffle(o);
+    return{q:d[0],o:o,a:o.findIndex(function(x){return x.c})}})};
+  render();
+}
+function safe(n){return n>=10?PRIZES[9]:n>=5?PRIZES[4]:"Rp0"}
+function won(n){return n>0?PRIZES[n-1]:"Rp0"}
+function ladder(){
+  LD.innerHTML=PRIZES.map(function(p,i){
+    var c=[];if(i===4||i===9)c.push("safe");if(i===S.lv)c.push("now");if(i<S.lv)c.push("done");
+    return '<li class="'+c.join(" ")+'"><span>'+(i+1)+'</span><span>'+p+'</span></li>'}).join("");
+}
+function render(){
+  ladder();
+  var q=S.qs[S.lv];
+  var h='<h1>Kuis Miliarder</h1><div class="bar"><span>Pertanyaan '+(S.lv+1)+' dari 15</span><span>Hadiah: <b>'+PRIZES[S.lv]+'</b></span><span>Aman: '+safe(S.lv)+'</span></div>';
+  h+='<div class="life"><button id="l1"'+(S.used.f?" disabled":"")+'>50:50</button><button id="l2"'+(S.used.a?" disabled":"")+'>Tanya penonton</button><button id="l3"'+(S.used.t?" disabled":"")+'>Telepon teman</button><button id="snd">'+(MUTE?"Suara: mati":"Suara: nyala")+'</button></div>';
+  h+='<div class="q">'+q.q+'</div><div class="opts">';
+  q.o.forEach(function(o,i){h+='<button class="opt'+(S.hide.indexOf(i)>-1?" gone":"")+'" data-i="'+i+'"><b>'+L[i]+'</b>'+o.t+'</button>'});
+  h+='</div><div class="note" id="note" aria-live="polite">'+S.note+'</div>';
+  h+='<button class="btn alt" id="walk" style="margin-left:0">Berhenti dan bawa '+won(S.lv)+'</button>';
+  G.innerHTML=h;
+  G.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});
+  document.getElementById("l1").onclick=fifty;
+  document.getElementById("l2").onclick=audience;
+  document.getElementById("l3").onclick=phone;
+  document.getElementById("snd").onclick=function(){MUTE=!MUTE;if(!MUTE)sfx("life");this.textContent=MUTE?"Suara: mati":"Suara: nyala"};
+  document.getElementById("walk").onclick=function(){if(!S.locked)finish("Kamu berhenti di sini",won(S.lv))};
+}
+function opts(){return G.querySelectorAll(".opt")}
+function pick(i){
+  if(S.locked||S.hide.indexOf(i)>-1)return;
+  S.locked=true;var q=S.qs[S.lv],bs=opts();
+  bs[i].classList.add("sel");sfx("lock");
+  setTimeout(function(){
+    bs[q.a].classList.add("ok");sfx(i===q.a?"ok":"bad");
+    if(i!==q.a)bs[i].classList.add("bad");
+    setTimeout(function(){
+      if(i===q.a){
+        S.lv++;S.locked=false;S.hide=[];S.note="";
+        if(S.lv===15)finish("Selamat, kamu jadi miliarder!",PRIZES[14],true);else render();
+      }else finish("Jawaban kurang tepat",safe(S.lv));
+    },1500);
+  },1200);
+}
+function wrongs(){var q=S.qs[S.lv];return[0,1,2,3].filter(function(i){return i!==q.a&&S.hide.indexOf(i)<0})}
+function fifty(){
+  if(S.locked||S.used.f)return;S.used.f=1;sfx("life");
+  shuffle(wrongs()).slice(0,2).forEach(function(i){S.hide.push(i)});render();
+}
+function audience(){
+  if(S.locked||S.used.a)return;S.used.a=1;sfx("life");
+  var q=S.qs[S.lv],acc=Math.max(35,85-S.lv*3),alive=[0,1,2,3].filter(function(i){return S.hide.indexOf(i)<0});
+  var v={},left=100-acc;alive.forEach(function(i){v[i]=0});v[q.a]=acc;
+  var w=alive.filter(function(i){return i!==q.a});
+  w.forEach(function(i,k){var x=k===w.length-1?left:Math.floor(Math.random()*left);v[i]=x;left-=x});
+  var h='<div class="poll">';alive.forEach(function(i){h+='<div><i style="height:'+v[i]*0.7+'px"></i>'+L[i]+'<br>'+v[i]+'%</div>'});
+  S.note=h+'</div>';render();
+}
+function phone(){
+  if(S.locked||S.used.t)return;S.used.t=1;sfx("life");
+  var q=S.qs[S.lv],alive=[0,1,2,3].filter(function(i){return S.hide.indexOf(i)<0});
+  var right=Math.random()<Math.max(.45,.9-S.lv*.04),g=right?q.a:shuffle(alive.filter(function(i){return i!==q.a}))[0];
+  S.note='Temanmu: "'+(right?"Saya yakin jawabannya ":"Hmm, sepertinya ")+L[g]+', tapi jangan 100% percaya ya."';render();
+}
+function finish(msg,prize,top){
+  ladder();if(top)sfx("win");
+  G.innerHTML='<div class="end"><h2>'+msg+'</h2><p>Hadiahmu: <b>'+prize+'</b></p><button class="btn" id="again">Main lagi</button></div>';
+  document.getElementById("again").onclick=start;
+}
+start();
+</script>
+</body>
+</html>
